@@ -3,23 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#1F3864">
+  <meta name="theme-color" content="#1F5FA8">
   <title>Cocina Hub</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icono-192.png">
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
-      --azul: #1F3864;
       --texto: #262626;
       --gris: #595959;
-      --borde: #BFBFBF;
+      --borde: #D9D9D9;
       --fondo: #FBFAF7;
+      --rojo: #C62828;
+      --naranja: #E65100;
+      /* color del apartado activo; lo cambia el script */
+      --c: #1F5FA8;
+      --c-claro: #E8F0FA;
+      --compra: #2E7D32;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 16px 16px 40px;
+      padding: 12px 14px 90px;
       font-family: Carlito, Calibri, Roboto, Arial, sans-serif;
       font-size: 18px;
       line-height: 1.3;
@@ -28,98 +33,102 @@
       -webkit-tap-highlight-color: transparent;
     }
     header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      border-bottom: 2px solid var(--azul);
-      padding-bottom: 6px;
-      margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: baseline;
+      border-bottom: 3px solid var(--c);
+      padding-bottom: 6px; margin-bottom: 12px;
+      transition: border-color .2s;
     }
-    h1 { margin: 0; font-size: 24px; color: var(--azul); }
+    h1 { margin: 0; font-size: 24px; color: var(--c); transition: color .2s; }
     .enlace {
       background: none; border: none; padding: 4px 0;
       color: var(--gris); font: inherit; font-size: 16px; text-decoration: underline;
     }
-    .acciones { display: grid; gap: 10px; }
-    .accion {
-      width: 100%;
-      padding: 22px 12px;
-      font: inherit;
-      font-size: 21px;
-      font-weight: bold;
-      border: 2px solid var(--azul);
-      border-radius: 4px;
-      background: #fff;
-      color: var(--azul);
+
+    /* Pestañas: deciden qué lista se ve y dónde se guarda lo nuevo */
+    .pestanas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .pestana {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 8px 2px; font: inherit; font-size: 15px; font-weight: bold;
+      border: 2px solid var(--tc); border-radius: 8px;
+      background: #fff; color: var(--tc);
     }
-    .accion.principal { background: var(--azul); color: #fff; }
-    .accion:active { opacity: .7; }
+    .pestana .ico { font-size: 26px; line-height: 1; }
+    .pestana .num { font-size: 13px; font-weight: normal; }
+    .pestana.activa { background: var(--tc); color: #fff; }
+
+    .acciones { display: grid; gap: 10px; margin-top: 14px; }
+    .accion {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      width: 100%; padding: 18px 12px;
+      font: inherit; font-size: 21px; font-weight: bold;
+      border: none; border-radius: 8px; color: #fff;
+    }
+    .accion .ico { font-size: 30px; line-height: 1; }
+    .accion:active { opacity: .75; }
     .accion:disabled { opacity: .4; }
+    #btn-taper { background: var(--c); }
+    #btn-escaner { background: #fff; color: var(--c); border: 3px solid var(--c); }
+    #btn-compra { background: var(--compra); }
+    .destino { font-size: 15px; color: var(--gris); text-align: center; margin-top: -2px; }
+    .destino b { color: var(--c); }
 
     #estado {
-      min-height: 48px;
-      margin: 14px 0 6px;
-      padding: 12px;
-      border-left: 4px solid var(--borde);
-      background: #fff;
-      color: var(--gris);
+      min-height: 48px; margin: 12px 0 6px; padding: 12px;
+      border-radius: 6px; background: #fff; border-left: 5px solid var(--borde); color: var(--gris);
     }
-    #estado.ok { border-color: var(--azul); color: var(--azul); }
-    #estado.error { border-color: var(--texto); color: var(--texto); font-weight: bold; }
+    #estado.ok { border-color: var(--c); color: var(--c); background: var(--c-claro); font-weight: bold; }
+    #estado.error { border-color: var(--rojo); color: var(--rojo); font-weight: bold; }
 
     #lector-caja { display: none; margin-top: 10px; }
     #lector { width: 100%; max-width: 420px; margin: 0 auto; background: #000; }
-    #cancelar-escaner { margin-top: 8px; }
 
-    details { margin-top: 10px; }
+    details { margin-top: 6px; }
     summary { color: var(--gris); font-size: 16px; padding: 6px 0; }
-    .manual { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .manual input { grid-column: 1 / 3; }
+    .manual { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 6px; }
     input[type=text], input[type=url] {
       width: 100%; padding: 12px; font: inherit;
-      border: 1px solid var(--borde); border-radius: 4px; background: #fff; color: var(--texto);
+      border: 1px solid #BFBFBF; border-radius: 6px; background: #fff; color: var(--texto);
     }
     .secundario {
-      padding: 12px; font: inherit; font-size: 17px;
-      border: 1px solid var(--azul); border-radius: 4px; background: #fff; color: var(--azul);
+      padding: 12px 14px; font: inherit; font-size: 17px; font-weight: bold;
+      border: 2px solid var(--c); border-radius: 6px; background: #fff; color: var(--c);
     }
 
-    .pestanas { display: flex; margin-top: 22px; border-bottom: 1px solid var(--borde); }
-    .pestana {
-      flex: 1; padding: 12px 4px; font: inherit; font-size: 18px;
-      background: none; border: none; border-bottom: 3px solid transparent; color: var(--gris);
-    }
-    .pestana.activa { color: var(--azul); font-weight: bold; border-bottom-color: var(--azul); }
-
+    h2.lista-titulo { margin: 18px 0 4px; font-size: 19px; color: var(--c); }
     ul { list-style: none; margin: 0; padding: 0; }
     li {
       display: flex; align-items: center; gap: 10px;
-      padding: 12px 0; border-bottom: 1px solid #E5E5E5;
+      margin: 8px 0; padding: 12px; border-radius: 8px;
+      background: #fff; border-left: 6px solid var(--c);
+      box-shadow: 0 0 0 1px #EDEDED;
     }
     li .info { flex: 1; min-width: 0; }
-    li .nombre { display: block; overflow-wrap: anywhere; }
+    li .nombre { display: block; font-weight: bold; overflow-wrap: anywhere; }
     li .detalle { display: block; font-size: 15px; color: var(--gris); }
-    li.urgente .detalle { color: var(--azul); font-weight: bold; }
-    li.urgente { border-left: 4px solid var(--azul); padding-left: 8px; }
+    li.caducado { border-left-color: var(--rojo); }
+    li.caducado .detalle { color: var(--rojo); font-weight: bold; }
+    li.pronto { border-left-color: var(--naranja); }
+    li.pronto .detalle { color: var(--naranja); font-weight: bold; }
     li button {
-      flex: none; padding: 12px 14px; font: inherit; font-size: 16px;
-      border: 1px solid var(--borde); border-radius: 4px; background: #fff; color: var(--texto);
+      flex: none; padding: 12px 12px; font: inherit; font-size: 16px;
+      border: 1px solid #BFBFBF; border-radius: 6px; background: #fff; color: var(--texto);
     }
-    .vacio { color: var(--gris); padding: 16px 0; }
+    .vacio { color: var(--gris); padding: 18px 4px; text-align: center; }
 
     #aviso {
       position: fixed; left: 12px; right: 12px; bottom: 12px;
       display: none; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 14px; background: var(--texto); color: #fff; border-radius: 4px;
+      padding: 14px; background: var(--texto); color: #fff; border-radius: 8px;
     }
-    #aviso button { background: none; border: 1px solid #fff; color: #fff; padding: 10px 14px; font: inherit; border-radius: 4px; }
+    #aviso button { background: none; border: 1px solid #fff; color: #fff; padding: 10px 14px; font: inherit; border-radius: 6px; }
 
     #config { display: none; }
+    #config h2 { color: var(--c); font-size: 21px; }
     #config label { display: block; margin: 14px 0 4px; color: var(--gris); font-size: 16px; }
     #config .fila { display: flex; gap: 8px; margin-top: 16px; }
     #config .fila > * { flex: 1; }
     .check { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
-    .check input { width: 24px; height: 24px; }
+    .check input { width: 24px; height: 24px; flex: none; }
   </style>
 </head>
 <body>
@@ -130,15 +139,18 @@
   </header>
 
   <main id="panel">
+    <nav class="pestanas" id="pestanas"></nav>
+
     <div class="acciones">
-      <button class="accion principal" id="btn-taper">Dictar táper</button>
-      <button class="accion" id="btn-compra">Añadir a la compra</button>
-      <button class="accion" id="btn-escaner">Escanear código</button>
+      <button class="accion" id="btn-taper"><span class="ico">🍱</span><span>Dictar táper</span></button>
+      <button class="accion" id="btn-escaner"><span class="ico">📷</span><span>Escanear código</span></button>
+      <div class="destino" id="destino"></div>
+      <button class="accion" id="btn-compra"><span class="ico">🛒</span><span>Añadir a la compra</span></button>
     </div>
 
     <div id="lector-caja">
       <div id="lector"></div>
-      <button class="secundario" id="cancelar-escaner" style="width:100%">Cancelar escaneo</button>
+      <button class="secundario" id="cancelar-escaner" style="width:100%;margin-top:8px">Cancelar escaneo</button>
     </div>
 
     <div id="estado" role="status" aria-live="polite">Listo</div>
@@ -147,20 +159,16 @@
       <summary>Escribir a mano</summary>
       <div class="manual">
         <input type="text" id="texto-manual" placeholder="Ej.: lentejas con chorizo" autocomplete="off">
-        <button class="secundario" id="manual-taper">A la nevera</button>
-        <button class="secundario" id="manual-compra">A la compra</button>
+        <button class="secundario" id="manual-guardar">Guardar</button>
       </div>
     </details>
 
-    <nav class="pestanas">
-      <button class="pestana activa" data-lista="nevera">Nevera <span id="n-nevera"></span></button>
-      <button class="pestana" data-lista="compra">Compra <span id="n-compra"></span></button>
-    </nav>
+    <h2 class="lista-titulo" id="lista-titulo"></h2>
     <ul id="lista"></ul>
   </main>
 
   <section id="config">
-    <h2 style="color:var(--azul);font-size:21px">Ajustes del terminal</h2>
+    <h2>Ajustes del terminal</h2>
     <label for="cfg-url">URL de la implementación (termina en /exec)</label>
     <input type="url" id="cfg-url" placeholder="https://script.google.com/macros/s/.../exec">
     <label for="cfg-token">Token</label>
@@ -171,7 +179,7 @@
     </div>
     <div class="fila">
       <button class="secundario" id="cfg-cancelar">Cancelar</button>
-      <button class="accion principal" id="cfg-guardar" style="padding:14px">Guardar</button>
+      <button class="accion" id="cfg-guardar" style="padding:14px;background:var(--c)">Guardar</button>
     </div>
     <p style="color:var(--gris);font-size:15px">Los ajustes se guardan solo en este teléfono.</p>
   </section>
@@ -181,6 +189,54 @@
   <script>
     const $ = (id) => document.getElementById(id);
 
+    /* ---------- Apartados ---------- */
+
+    // Los emojis son de Unicode 11 o anterior para que se vean en Android 9.
+    const APARTADOS = {
+      Nevera:     { ico: "🥛", color: "#1F5FA8", claro: "#E8F0FA", tipo: "inventario" },
+      Congelador: { ico: "❄️", color: "#0E7C8C", claro: "#E3F4F6", tipo: "inventario" },
+      Despensa:   { ico: "🥫", color: "#9A5B13", claro: "#F7EEE3", tipo: "inventario" },
+      Compra:     { ico: "🛒", color: "#2E7D32", claro: "#E8F3E9", tipo: "compra" }
+    };
+    let activo = "Nevera";
+    let datos = { Nevera: [], Congelador: [], Despensa: [], Compra: [] };
+
+    function pintarPestanas() {
+      const nav = $("pestanas");
+      nav.innerHTML = "";
+      Object.keys(APARTADOS).forEach((nombre) => {
+        const a = APARTADOS[nombre];
+        const b = document.createElement("button");
+        b.className = "pestana" + (nombre === activo ? " activa" : "");
+        b.style.setProperty("--tc", a.color);
+        b.innerHTML = '<span class="ico"></span><span class="nom"></span><span class="num"></span>';
+        b.querySelector(".ico").textContent = a.ico;
+        b.querySelector(".nom").textContent = nombre;
+        b.querySelector(".num").textContent = datos[nombre].length;
+        b.onclick = () => elegir(nombre);
+        nav.appendChild(b);
+      });
+    }
+
+    function elegir(nombre) {
+      activo = nombre;
+      const a = APARTADOS[nombre];
+      const raiz = document.documentElement.style;
+      raiz.setProperty("--c", a.color);
+      raiz.setProperty("--c-claro", a.claro);
+      document.querySelector('meta[name="theme-color"]').content = a.color;
+
+      const esCompra = a.tipo === "compra";
+      $("btn-taper").style.display = esCompra ? "none" : "flex";
+      $("btn-escaner").style.display = esCompra ? "none" : "flex";
+      $("destino").innerHTML = esCompra ? "" : "Se guarda en <b>" + a.ico + " " + nombre + "</b>";
+      $("texto-manual").placeholder = esCompra ? "Ej.: huevos" : "Ej.: lentejas con chorizo";
+      $("lista-titulo").textContent = a.ico + " " + (esCompra ? "Lista de la compra" : "En " + nombre.toLowerCase());
+
+      pintarPestanas();
+      pintarLista();
+    }
+
     /* ---------- Ajustes guardados en el teléfono ---------- */
 
     const cfg = {
@@ -188,7 +244,6 @@
       get token() { return leer("cocina-token"); },
       get pantalla() { return leer("cocina-pantalla") === "1"; }
     };
-
     function leer(clave) {
       try { return localStorage.getItem(clave) || ""; } catch (e) { return ""; }
     }
@@ -214,7 +269,6 @@
         $("cfg-pantalla").checked = cfg.pantalla;
       }
     }
-
     $("abrir-config").onclick = () => mostrarConfig(true);
     $("cfg-cancelar").onclick = () => mostrarConfig(false);
     $("cfg-guardar").onclick = () => {
@@ -285,17 +339,20 @@
       }
       if (escuchando) return;
 
+      const destino = activo;   // se fija al pulsar, aunque luego cambies de pestaña
       const rec = new Reconocimiento();
       rec.lang = "es-ES";
       rec.interimResults = false;
       rec.maxAlternatives = 1;
 
       escuchando = true;
-      estado(accion === "taper" ? "Escuchando táper..." : "Escuchando producto para la compra...", "");
+      estado(accion === "taper" ? "🎤 Escuchando (" + destino.toLowerCase() + ")..." : "🎤 Escuchando producto para la compra...", "");
 
       rec.onresult = (ev) => {
         const texto = ev.results[0][0].transcript;
-        enviar({ accion: accion, texto: texto });
+        enviar(accion === "taper"
+          ? { accion: "taper", texto: texto, ubicacion: destino }
+          : { accion: "compra", texto: texto });
       };
       rec.onerror = (ev) => {
         const textos = {
@@ -312,14 +369,14 @@
     $("btn-taper").onclick = () => dictar("taper");
     $("btn-compra").onclick = () => dictar("compra");
 
-    function enviarManual(accion) {
+    $("manual-guardar").onclick = () => {
       const t = $("texto-manual").value.trim();
       if (!t) return;
       $("texto-manual").value = "";
-      enviar({ accion: accion, texto: t });
-    }
-    $("manual-taper").onclick = () => enviarManual("taper");
-    $("manual-compra").onclick = () => enviarManual("compra");
+      enviar(APARTADOS[activo].tipo === "compra"
+        ? { accion: "compra", texto: t }
+        : { accion: "taper", texto: t, ubicacion: activo });
+    };
 
     /* ---------- Escáner ---------- */
 
@@ -332,9 +389,10 @@
         estado("No se ha cargado el lector de códigos. Revisa la conexión.", "error");
         return;
       }
+      const destino = activo;
       $("lector-caja").style.display = "block";
       $("btn-escaner").disabled = true;
-      estado("Apunta al código de barras", "");
+      estado("📷 Apunta al código de barras (" + destino.toLowerCase() + ")", "");
 
       const F = Html5QrcodeSupportedFormats;
       lector = new Html5Qrcode("lector", {
@@ -350,7 +408,7 @@
           async (codigo) => {
             if (!lector) return;   // evita enviar dos veces el mismo código
             await pararEscaner();
-            enviar({ accion: "escaner", codigo: codigo });
+            enviar({ accion: "escaner", codigo: codigo, ubicacion: destino });
           },
           () => {}
         );
@@ -381,14 +439,17 @@
 
     /* ---------- Listas ---------- */
 
-    let datos = { nevera: [], compra: [] };
-    let listaActiva = "nevera";
-
     async function cargarListas() {
       if (!cfg.url || !cfg.token) return;
       try {
         const res = await llamar({ accion: "listar" });
-        datos = { nevera: res.nevera, compra: res.compra };
+        datos = {
+          Nevera: res.Nevera || [],
+          Congelador: res.Congelador || [],
+          Despensa: res.Despensa || [],
+          Compra: res.compra || []
+        };
+        pintarPestanas();
         pintarLista();
       } catch (e) {
         if (!$("lista").children.length) {
@@ -410,24 +471,25 @@
     }
 
     function pintarLista() {
-      $("n-nevera").textContent = "(" + datos.nevera.length + ")";
-      $("n-compra").textContent = "(" + datos.compra.length + ")";
-
       const ul = $("lista");
       ul.innerHTML = "";
-      const items = datos[listaActiva];
+      const items = datos[activo];
+      const esCompra = APARTADOS[activo].tipo === "compra";
 
       if (!items.length) {
         const li = document.createElement("li");
         li.className = "vacio";
-        li.textContent = listaActiva === "nevera" ? "No hay nada registrado en la nevera." : "La lista de la compra está vacía.";
+        li.textContent = esCompra ? "La lista de la compra está vacía." : "No hay nada en " + activo.toLowerCase() + ".";
         ul.appendChild(li);
         return;
       }
 
       items.forEach((d) => {
         const li = document.createElement("li");
-        if (listaActiva === "nevera" && d.dias !== null && d.dias <= 1) li.classList.add("urgente");
+        if (!esCompra && d.dias !== null) {
+          if (d.dias <= 0) li.classList.add("caducado");
+          else if (d.dias === 1) li.classList.add("pronto");
+        }
 
         const info = document.createElement("div");
         info.className = "info";
@@ -435,7 +497,7 @@
         nombre.className = "nombre";
         nombre.textContent = d.producto;
         info.appendChild(nombre);
-        if (listaActiva === "nevera") {
+        if (!esCompra) {
           const det = document.createElement("span");
           det.className = "detalle";
           det.textContent = textoCaducidad(d);
@@ -444,30 +506,21 @@
         li.appendChild(info);
 
         const btn = document.createElement("button");
-        if (listaActiva === "nevera") {
-          btn.textContent = "Gastado";
-          btn.onclick = () => marcar("Nevera", d, "Gastado", "En nevera");
-        } else {
-          btn.textContent = "Comprado";
+        if (esCompra) {
+          btn.textContent = "✔ Comprado";
           btn.onclick = () => marcar("Compra", d, "Comprado", "Pendiente");
+        } else {
+          btn.textContent = "Gastado";
+          btn.onclick = () => marcar(activo, d, "Gastado", "Disponible");
         }
         li.appendChild(btn);
         ul.appendChild(li);
       });
     }
 
-    document.querySelectorAll(".pestana").forEach((b) => {
-      b.onclick = () => {
-        document.querySelectorAll(".pestana").forEach((x) => x.classList.remove("activa"));
-        b.classList.add("activa");
-        listaActiva = b.dataset.lista;
-        pintarLista();
-      };
-    });
-
     async function marcar(hoja, d, nuevo, anterior) {
-      const clave = hoja === "Nevera" ? "nevera" : "compra";
-      datos[clave] = datos[clave].filter((x) => x.id !== d.id);
+      datos[hoja] = datos[hoja].filter((x) => x.id !== d.id);
+      pintarPestanas();
       pintarLista();
       try {
         await llamar({ accion: "estado", hoja: hoja, id: d.id, estado: nuevo });
@@ -528,6 +581,7 @@
     }
 
     leerConfigDeEnlace();
+    elegir("Nevera");
     if (!cfg.url || !cfg.token) mostrarConfig(true);
     cargarListas();
     gestionarPantalla();

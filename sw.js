@@ -1,6 +1,6 @@
 // Guarda la interfaz para que abra aunque la wifi tarde en conectar.
 // Las peticiones a Apps Script nunca se guardan: siempre van a la red.
-const VERSION = "cocina-v1";
+const VERSION = "cocina-v2";
 const ARCHIVOS = [
   "./",
   "./index.html",
