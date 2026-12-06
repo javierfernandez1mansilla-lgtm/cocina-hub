@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1F3864">
+  <title>Cocina Hub</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icono-192.png">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --azul: #1F3864;
+      --texto: #262626;
+      --gris: #595959;
+      --borde: #BFBFBF;
+      --fondo: #FBFAF7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px 16px 40px;
+      font-family: Carlito, Calibri, Roboto, Arial, sans-serif;
+      font-size: 18px;
+      line-height: 1.3;
+      color: var(--texto);
+      background: var(--fondo);
+      -webkit-tap-highlight-color: transparent;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 2px solid var(--azul);
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 24px; color: var(--azul); }
+    .enlace {
+      background: none; border: none; padding: 4px 0;
+      color: var(--gris); font: inherit; font-size: 16px; text-decoration: underline;
+    }
+    .acciones { display: grid; gap: 10px; }
+    .accion {
+      width: 100%;
+      padding: 22px 12px;
+      font: inherit;
+      font-size: 21px;
+      font-weight: bold;
+      border: 2px solid var(--azul);
+      border-radius: 4px;
+      background: #fff;
+      color: var(--azul);
+    }
+    .accion.principal { background: var(--azul); color: #fff; }
+    .accion:active { opacity: .7; }
+    .accion:disabled { opacity: .4; }
+
+    #estado {
+      min-height: 48px;
+      margin: 14px 0 6px;
+      padding: 12px;
+      border-left: 4px solid var(--borde);
+      background: #fff;
+      color: var(--gris);
+    }
+    #estado.ok { border-color: var(--azul); color: var(--azul); }
+    #estado.error { border-color: var(--texto); color: var(--texto); font-weight: bold; }
+
+    #lector-caja { display: none; margin-top: 10px; }
+    #lector { width: 100%; max-width: 420px; margin: 0 auto; background: #000; }
+    #cancelar-escaner { margin-top: 8px; }
+
+    details { margin-top: 10px; }
+    summary { color: var(--gris); font-size: 16px; padding: 6px 0; }
+    .manual { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .manual input { grid-column: 1 / 3; }
+    input[type=text], input[type=url] {
+      width: 100%; padding: 12px; font: inherit;
+      border: 1px solid var(--borde); border-radius: 4px; background: #fff; color: var(--texto);
+    }
+    .secundario {
+      padding: 12px; font: inherit; font-size: 17px;
+      border: 1px solid var(--azul); border-radius: 4px; background: #fff; color: var(--azul);
+    }
+
+    .pestanas { display: flex; margin-top: 22px; border-bottom: 1px solid var(--borde); }
+    .pestana {
+      flex: 1; padding: 12px 4px; font: inherit; font-size: 18px;
+      background: none; border: none; border-bottom: 3px solid transparent; color: var(--gris);
+    }
+    .pestana.activa { color: var(--azul); font-weight: bold; border-bottom-color: var(--azul); }
+
+    ul { list-style: none; margin: 0; padding: 0; }
+    li {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 0; border-bottom: 1px solid #E5E5E5;
+    }
+    li .info { flex: 1; min-width: 0; }
+    li .nombre { display: block; overflow-wrap: anywhere; }
+    li .detalle { display: block; font-size: 15px; color: var(--gris); }
+    li.urgente .detalle { color: var(--azul); font-weight: bold; }
+    li.urgente { border-left: 4px solid var(--azul); padding-left: 8px; }
+    li button {
+      flex: none; padding: 12px 14px; font: inherit; font-size: 16px;
+      border: 1px solid var(--borde); border-radius: 4px; background: #fff; color: var(--texto);
+    }
+    .vacio { color: var(--gris); padding: 16px 0; }
+
+    #aviso {
+      position: fixed; left: 12px; right: 12px; bottom: 12px;
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px; background: var(--texto); color: #fff; border-radius: 4px;
+    }
+    #aviso button { background: none; border: 1px solid #fff; color: #fff; padding: 10px 14px; font: inherit; border-radius: 4px; }
+
+    #config { display: none; }
+    #config label { display: block; margin: 14px 0 4px; color: var(--gris); font-size: 16px; }
+    #config .fila { display: flex; gap: 8px; margin-top: 16px; }
+    #config .fila > * { flex: 1; }
+    .check { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+    .check input { width: 24px; height: 24px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Panel cocina</h1>
+    <button class="enlace" id="abrir-config">Ajustes</button>
+  </header>
+
+  <main id="panel">
+    <div class="acciones">
+      <button class="accion principal" id="btn-taper">Dictar táper</button>
+      <button class="accion" id="btn-compra">Añadir a la compra</button>
+      <button class="accion" id="btn-escaner">Escanear código</button>
+    </div>
+
+    <div id="lector-caja">
+      <div id="lector"></div>
+      <button class="secundario" id="cancelar-escaner" style="width:100%">Cancelar escaneo</button>
+    </div>
+
+    <div id="estado" role="status" aria-live="polite">Listo</div>
+
+    <details>
+      <summary>Escribir a mano</summary>
+      <div class="manual">
+        <input type="text" id="texto-manual" placeholder="Ej.: lentejas con chorizo" autocomplete="off">
+        <button class="secundario" id="manual-taper">A la nevera</button>
+        <button class="secundario" id="manual-compra">A la compra</button>
+      </div>
+    </details>
+
+    <nav class="pestanas">
+      <button class="pestana activa" data-lista="nevera">Nevera <span id="n-nevera"></span></button>
+      <button class="pestana" data-lista="compra">Compra <span id="n-compra"></span></button>
+    </nav>
+    <ul id="lista"></ul>
+  </main>
+
+  <section id="config">
+    <h2 style="color:var(--azul);font-size:21px">Ajustes del terminal</h2>
+    <label for="cfg-url">URL de la implementación (termina en /exec)</label>
+    <input type="url" id="cfg-url" placeholder="https://script.google.com/macros/s/.../exec">
+    <label for="cfg-token">Token</label>
+    <input type="text" id="cfg-token" autocomplete="off">
+    <div class="check">
+      <input type="checkbox" id="cfg-pantalla">
+      <label for="cfg-pantalla" style="margin:0">Mantener la pantalla encendida mientras el panel está abierto</label>
+    </div>
+    <div class="fila">
+      <button class="secundario" id="cfg-cancelar">Cancelar</button>
+      <button class="accion principal" id="cfg-guardar" style="padding:14px">Guardar</button>
+    </div>
+    <p style="color:var(--gris);font-size:15px">Los ajustes se guardan solo en este teléfono.</p>
+  </section>
+
+  <div id="aviso"><span id="aviso-texto"></span><button id="aviso-deshacer">Deshacer</button></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    /* ---------- Ajustes guardados en el teléfono ---------- */
+
+    const cfg = {
+      get url() { return leer("cocina-url"); },
+      get token() { return leer("cocina-token"); },
+      get pantalla() { return leer("cocina-pantalla") === "1"; }
+    };
+
+    function leer(clave) {
+      try { return localStorage.getItem(clave) || ""; } catch (e) { return ""; }
+    }
+    function escribir(clave, valor) {
+      try { localStorage.setItem(clave, valor); } catch (e) {}
+    }
+
+    // Permite configurar un teléfono abriendo index.html#url=...&token=...
+    function leerConfigDeEnlace() {
+      if (!location.hash.includes("url=")) return;
+      const p = new URLSearchParams(location.hash.slice(1));
+      if (p.get("url")) escribir("cocina-url", p.get("url"));
+      if (p.get("token")) escribir("cocina-token", p.get("token"));
+      history.replaceState(null, "", location.pathname);
+    }
+
+    function mostrarConfig(visible) {
+      $("panel").style.display = visible ? "none" : "block";
+      $("config").style.display = visible ? "block" : "none";
+      if (visible) {
+        $("cfg-url").value = cfg.url;
+        $("cfg-token").value = cfg.token;
+        $("cfg-pantalla").checked = cfg.pantalla;
+      }
+    }
+
+    $("abrir-config").onclick = () => mostrarConfig(true);
+    $("cfg-cancelar").onclick = () => mostrarConfig(false);
+    $("cfg-guardar").onclick = () => {
+      escribir("cocina-url", $("cfg-url").value.trim());
+      escribir("cocina-token", $("cfg-token").value.trim());
+      escribir("cocina-pantalla", $("cfg-pantalla").checked ? "1" : "0");
+      mostrarConfig(false);
+      gestionarPantalla();
+      cargarListas();
+    };
+
+    /* ---------- Comunicación con Apps Script ---------- */
+
+    // Content-Type text/plain evita la petición previa de CORS; Apps Script
+    // responde tras una redirección que Chrome sigue y deja leer.
+    async function llamar(payload) {
+      if (!cfg.url || !cfg.token) {
+        mostrarConfig(true);
+        throw new Error("Falta configurar la URL y el token");
+      }
+      const r = await fetch(cfg.url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(Object.assign({ token: cfg.token }, payload))
+      });
+      const json = await r.json();
+      if (json.status !== "ok") throw new Error(json.mensaje || "Error desconocido");
+      return json;
+    }
+
+    async function enviar(payload) {
+      estado("Enviando...", "");
+      try {
+        const res = await llamar(payload);
+        estado(res.mensaje, "ok");
+        if (navigator.vibrate) navigator.vibrate(80);
+        cargarListas();
+      } catch (e) {
+        estado(mensajeError(e), "error");
+      }
+    }
+
+    function mensajeError(e) {
+      if (e instanceof TypeError) return "Sin conexión con la hoja. Revisa la wifi o la URL.";
+      return e.message;
+    }
+
+    let temporizadorEstado;
+    function estado(texto, tipo) {
+      const el = $("estado");
+      el.textContent = texto;
+      el.className = tipo || "";
+      clearTimeout(temporizadorEstado);
+      if (tipo === "ok") {
+        temporizadorEstado = setTimeout(() => { el.textContent = "Listo"; el.className = ""; }, 5000);
+      }
+    }
+
+    /* ---------- Voz ---------- */
+
+    let escuchando = false;
+
+    function dictar(accion) {
+      const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Reconocimiento) {
+        estado("Este navegador no admite dictado. Usa «Escribir a mano».", "error");
+        return;
+      }
+      if (escuchando) return;
+
+      const rec = new Reconocimiento();
+      rec.lang = "es-ES";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      escuchando = true;
+      estado(accion === "taper" ? "Escuchando táper..." : "Escuchando producto para la compra...", "");
+
+      rec.onresult = (ev) => {
+        const texto = ev.results[0][0].transcript;
+        enviar({ accion: accion, texto: texto });
+      };
+      rec.onerror = (ev) => {
+        const textos = {
+          "no-speech": "No se ha oído nada. Vuelve a intentarlo.",
+          "not-allowed": "Falta el permiso de micrófono.",
+          "network": "El dictado necesita conexión a internet."
+        };
+        estado(textos[ev.error] || "Error de voz: " + ev.error, "error");
+      };
+      rec.onend = () => { escuchando = false; };
+      rec.start();
+    }
+
+    $("btn-taper").onclick = () => dictar("taper");
+    $("btn-compra").onclick = () => dictar("compra");
+
+    function enviarManual(accion) {
+      const t = $("texto-manual").value.trim();
+      if (!t) return;
+      $("texto-manual").value = "";
+      enviar({ accion: accion, texto: t });
+    }
+    $("manual-taper").onclick = () => enviarManual("taper");
+    $("manual-compra").onclick = () => enviarManual("compra");
+
+    /* ---------- Escáner ---------- */
+
+    let lector = null;
+    let limiteEscaneo;
+
+    async function iniciarEscaner() {
+      if (lector) return;
+      if (typeof Html5Qrcode === "undefined") {
+        estado("No se ha cargado el lector de códigos. Revisa la conexión.", "error");
+        return;
+      }
+      $("lector-caja").style.display = "block";
+      $("btn-escaner").disabled = true;
+      estado("Apunta al código de barras", "");
+
+      const F = Html5QrcodeSupportedFormats;
+      lector = new Html5Qrcode("lector", {
+        formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E],
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+        verbose: false
+      });
+
+      try {
+        await lector.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 280, height: 140 } },
+          async (codigo) => {
+            if (!lector) return;   // evita enviar dos veces el mismo código
+            await pararEscaner();
+            enviar({ accion: "escaner", codigo: codigo });
+          },
+          () => {}
+        );
+        limiteEscaneo = setTimeout(() => {
+          pararEscaner();
+          estado("Escaneo cancelado por tiempo", "");
+        }, 30000);
+      } catch (e) {
+        await pararEscaner();
+        estado("Error de cámara: " + e, "error");
+      }
+    }
+
+    async function pararEscaner() {
+      clearTimeout(limiteEscaneo);
+      const l = lector;
+      lector = null;
+      if (l) {
+        try { if (l.isScanning) await l.stop(); } catch (e) {}
+        try { l.clear(); } catch (e) {}
+      }
+      $("lector-caja").style.display = "none";
+      $("btn-escaner").disabled = false;
+    }
+
+    $("btn-escaner").onclick = iniciarEscaner;
+    $("cancelar-escaner").onclick = () => { pararEscaner(); estado("Listo", ""); };
+
+    /* ---------- Listas ---------- */
+
+    let datos = { nevera: [], compra: [] };
+    let listaActiva = "nevera";
+
+    async function cargarListas() {
+      if (!cfg.url || !cfg.token) return;
+      try {
+        const res = await llamar({ accion: "listar" });
+        datos = { nevera: res.nevera, compra: res.compra };
+        pintarLista();
+      } catch (e) {
+        if (!$("lista").children.length) {
+          $("lista").innerHTML = "";
+          const li = document.createElement("li");
+          li.className = "vacio";
+          li.textContent = "No se pudo cargar la lista: " + mensajeError(e);
+          $("lista").appendChild(li);
+        }
+      }
+    }
+
+    function textoCaducidad(d) {
+      if (d.dias === null) return d.tipo;
+      if (d.dias < 0) return d.tipo + " · caducado hace " + (-d.dias) + (d.dias === -1 ? " día" : " días");
+      if (d.dias === 0) return d.tipo + " · caduca hoy";
+      if (d.dias === 1) return d.tipo + " · caduca mañana";
+      return d.tipo + " · caduca el " + d.caducidad + " (" + d.dias + " días)";
+    }
+
+    function pintarLista() {
+      $("n-nevera").textContent = "(" + datos.nevera.length + ")";
+      $("n-compra").textContent = "(" + datos.compra.length + ")";
+
+      const ul = $("lista");
+      ul.innerHTML = "";
+      const items = datos[listaActiva];
+
+      if (!items.length) {
+        const li = document.createElement("li");
+        li.className = "vacio";
+        li.textContent = listaActiva === "nevera" ? "No hay nada registrado en la nevera." : "La lista de la compra está vacía.";
+        ul.appendChild(li);
+        return;
+      }
+
+      items.forEach((d) => {
+        const li = document.createElement("li");
+        if (listaActiva === "nevera" && d.dias !== null && d.dias <= 1) li.classList.add("urgente");
+
+        const info = document.createElement("div");
+        info.className = "info";
+        const nombre = document.createElement("span");
+        nombre.className = "nombre";
+        nombre.textContent = d.producto;
+        info.appendChild(nombre);
+        if (listaActiva === "nevera") {
+          const det = document.createElement("span");
+          det.className = "detalle";
+          det.textContent = textoCaducidad(d);
+          info.appendChild(det);
+        }
+        li.appendChild(info);
+
+        const btn = document.createElement("button");
+        if (listaActiva === "nevera") {
+          btn.textContent = "Gastado";
+          btn.onclick = () => marcar("Nevera", d, "Gastado", "En nevera");
+        } else {
+          btn.textContent = "Comprado";
+          btn.onclick = () => marcar("Compra", d, "Comprado", "Pendiente");
+        }
+        li.appendChild(btn);
+        ul.appendChild(li);
+      });
+    }
+
+    document.querySelectorAll(".pestana").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll(".pestana").forEach((x) => x.classList.remove("activa"));
+        b.classList.add("activa");
+        listaActiva = b.dataset.lista;
+        pintarLista();
+      };
+    });
+
+    async function marcar(hoja, d, nuevo, anterior) {
+      const clave = hoja === "Nevera" ? "nevera" : "compra";
+      datos[clave] = datos[clave].filter((x) => x.id !== d.id);
+      pintarLista();
+      try {
+        await llamar({ accion: "estado", hoja: hoja, id: d.id, estado: nuevo });
+        avisoDeshacer(d.producto + ": " + nuevo.toLowerCase(), async () => {
+          try {
+            await llamar({ accion: "estado", hoja: hoja, id: d.id, estado: anterior });
+          } catch (e) {
+            estado(mensajeError(e), "error");
+          }
+          cargarListas();
+        });
+      } catch (e) {
+        estado(mensajeError(e), "error");
+        cargarListas();
+      }
+    }
+
+    let temporizadorAviso;
+    function avisoDeshacer(texto, alDeshacer) {
+      $("aviso-texto").textContent = texto;
+      $("aviso").style.display = "flex";
+      $("aviso-deshacer").onclick = () => {
+        $("aviso").style.display = "none";
+        alDeshacer();
+      };
+      clearTimeout(temporizadorAviso);
+      temporizadorAviso = setTimeout(() => { $("aviso").style.display = "none"; }, 6000);
+    }
+
+    /* ---------- Pantalla encendida (opcional) ---------- */
+
+    let bloqueoPantalla = null;
+    async function gestionarPantalla() {
+      if (!("wakeLock" in navigator)) return;
+      try {
+        if (cfg.pantalla && document.visibilityState === "visible" && !bloqueoPantalla) {
+          bloqueoPantalla = await navigator.wakeLock.request("screen");
+          bloqueoPantalla.addEventListener("release", () => { bloqueoPantalla = null; });
+        } else if (!cfg.pantalla && bloqueoPantalla) {
+          await bloqueoPantalla.release();
+        }
+      } catch (e) {}
+    }
+
+    /* ---------- Arranque ---------- */
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        cargarListas();
+        gestionarPantalla();
+      } else {
+        pararEscaner();
+      }
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    leerConfigDeEnlace();
+    if (!cfg.url || !cfg.token) mostrarConfig(true);
+    cargarListas();
+    gestionarPantalla();
+    setInterval(cargarListas, 5 * 60 * 1000);
+  </script>
+</body>
+</html>
