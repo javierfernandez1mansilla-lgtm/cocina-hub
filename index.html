@@ -510,8 +510,8 @@
           btn.textContent = "✔ Comprado";
           btn.onclick = () => marcar("Compra", d, "Comprado", "Pendiente");
         } else {
-          btn.textContent = "Gastado";
-          btn.onclick = () => marcar(activo, d, "Gastado", "Disponible");
+          btn.textContent = unidades(d.producto) > 1 ? "Gastar 1" : "Gastado";
+          btn.onclick = () => gastar(activo, d);
         }
         li.appendChild(btn);
         ul.appendChild(li);
@@ -538,7 +538,37 @@
       }
     }
 
-    let temporizadorAviso;
+    // Número de unidades al final del nombre: «Huevos (12)» da 12; sin número, 0.
+function unidades(nombre) {
+  const m = /\((\d+)(\s+[^)]*)?\)\s*$/.exec(nombre);
+  return m ? Number(m[1]) : 0;
+}
+
+// Gasta una unidad (o el producto entero si no lleva número) y permite deshacerlo.
+async function gastar(hoja, d) {
+  if (unidades(d.producto) <= 1) {
+    datos[hoja] = datos[hoja].filter((x) => x.id !== d.id);
+    pintarPestanas();
+    pintarLista();
+  }
+  try {
+    const res = await llamar({ accion: "consumir", hoja: hoja, id: d.id, unidades: 1 });
+    if (navigator.vibrate) navigator.vibrate(80);
+    avisoDeshacer(res.mensaje, async () => {
+      try {
+        await llamar({ accion: "restaurar", hoja: hoja, id: d.id, producto: res.antes.producto, estado: res.antes.estado });
+      } catch (e) {
+        estado(mensajeError(e), "error");
+      }
+      cargarListas();
+    });
+  } catch (e) {
+    estado(mensajeError(e), "error");
+  }
+  cargarListas();
+}
+
+let temporizadorAviso;
     function avisoDeshacer(texto, alDeshacer) {
       $("aviso-texto").textContent = texto;
       $("aviso").style.display = "flex";
